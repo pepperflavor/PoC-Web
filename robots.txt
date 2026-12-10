@@ -1,0 +1,23 @@
+# GLOBAL HERALD — PoC (Proof of Concept) test site
+# This site is used only for Zero-Trust security validation (NBB / eWalker SWG PoC).
+# Search engine indexing is disallowed.
+#
+# NOTE: robots.txt is an advisory crawling convention, NOT an access-control
+# mechanism. A compliant crawler will honor it; a non-compliant client (incl.
+# the OSINT curl collector used in this PoC) will ignore it by design.
+# See README.md ("배포 시 접근 제한 방안") for real access restriction.
+
+User-agent: *
+Disallow: /
+
+# Explicitly block common indexers
+User-agent: Googlebot
+Disallow: /
+
+User-agent: Bingbot
+Disallow: /
+
+User-agent: Yeti
+Disallow: /
+
+# No sitemap is published for this PoC site.

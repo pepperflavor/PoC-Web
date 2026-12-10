@@ -1,0 +1,21 @@
+# Dependencies (none expected — pure static site)
+node_modules/
+
+# Vercel
+.vercel/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local env (do not commit secrets)
+.env
+.env.*
