@@ -396,27 +396,6 @@ img { max-width: 100%; display: block; }
   color: var(--navy-dark);
 }
 
-/* ----- PoC / threat-verification data block ----------------------------- */
-.poc-meta {
-  margin: 30px 0;
-  border: 1px solid var(--gray-line);
-  background: #fbfbfd;
-  font-size: 0.82rem;
-}
-.poc-meta .poc-meta-head {
-  background: #2d2d2d;
-  color: #ffd54a;
-  font-weight: 700;
-  padding: 8px 14px;
-  letter-spacing: 0.03em;
-}
-.poc-meta .poc-meta-body { padding: 12px 14px; }
-.poc-meta table { width: 100%; border-collapse: collapse; font-family: "Consolas", monospace; font-size: 0.8rem; }
-.poc-meta th, .poc-meta td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--gray-line); vertical-align: top; }
-.poc-meta th { color: var(--gray-text); width: 160px; white-space: nowrap; }
-.poc-meta .threat-url { color: var(--navy-light); word-break: break-all; }
-.poc-meta .note { font-size: 0.74rem; color: var(--gray-text); margin-top: 10px; }
-
 /* ----- BC Card themed mock panel (security test only) ------------------- */
 .ad-bccard {
   border: 1px solid #e60012;
@@ -545,6 +524,9 @@ img { max-width: 100%; display: block; }
 }
 .ad-rail .ad-panel img { margin: auto 0; }
 
-/* Verification data blocks: kept in HTML source for NBB full-packet capture,
-   but hidden from the rendered screen so the site looks like a normal news site. */
-.poc-meta, .bc-disclaimer { display: none !important; }
+/* Verification data block: the BC-card disclaimer is kept in the HTML source
+   for NBB full-packet capture but hidden from the rendered screen so the panel
+   keeps its designed look. The ad-bccard source reference (.ad-bccard-src) that
+   carries the verification URL in the first 1 KB is inert and never rendered. */
+.bc-disclaimer { display: none !important; }
+.ad-bccard-src { display: none !important; }

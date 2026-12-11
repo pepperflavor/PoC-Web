@@ -1,12 +1,12 @@
 /* ==========================================================================
    GLOBAL HERALD — main.js
-   PURPOSE: Minor UI enhancement ONLY. All article content and threat-
-   verification data is already present in the static HTML so that a
+   PURPOSE: Minor UI enhancement ONLY. All article content and the
+   verification URL are already present in the static HTML so that a
    JavaScript-less client (e.g. curl) can collect everything.
 
    HARD RULES (Zero-Trust PoC safety):
    - No external network calls, no fetch(), no dynamic <script> injection.
-   - Never navigate to any threat-verification URL. Mock ads are inert.
+   - Never navigate to the verification URL. Mock ads are inert.
    ========================================================================== */
 (function () {
   "use strict";
@@ -26,17 +26,16 @@
     el.textContent = str;
   }
 
-  // 2) Neutralise every mock-ad / threat-verification link so a click
-  //    NEVER triggers outbound navigation. The URL stays in the DOM text
-  //    (so NBB can still extract it from the captured HTTP response body),
-  //    but it is not an active hyperlink target.
-  function neutraliseThreatLinks() {
-    var links = document.querySelectorAll("[data-threat-url], .mock-ad-link, .ad-bccard a");
+  // 2) Neutralise every mock-ad link so a click NEVER triggers outbound
+  //    navigation. The verification URL stays in the HTML source (so NBB can
+  //    extract it from the captured HTTP response body) but is not an active
+  //    hyperlink target and is never fetched.
+  function neutraliseMockLinks() {
+    var links = document.querySelectorAll(".mock-ad-link, .ad-bccard a");
     links.forEach(function (a) {
       a.addEventListener("click", function (e) {
         e.preventDefault();
-        var url = a.getAttribute("data-threat-url") || a.getAttribute("href") || "";
-        console.warn("[PoC] Outbound navigation blocked. Inert verification URL:", url);
+        console.warn("[PoC] Outbound navigation blocked. Mock ad link is inert.");
       });
       // Make sure anchors cannot accidentally navigate.
       if (a.tagName === "A") a.setAttribute("href", "#");
@@ -61,7 +60,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     renderDate();
-    neutraliseThreatLinks();
+    neutraliseMockLinks();
     rotateBreaking();
   });
 })();

@@ -81,42 +81,25 @@ mydevilnews/
   "실제 BC카드 공식 광고가 아닌 **보안 검증용 모의 광고**"임을 명시.
   로그인/개인정보 입력/금융정보 수집 폼 **없음**, 클릭해도 외부 이동 **없음**.
 
-### 3-4. 위협 검증용 데이터 (NBB 추출 대상)
-각 기사 상세 페이지는 위협 검증용 URL·도메인·IP를 **4중으로** HTML 원문에 포함합니다
-(JS 미실행 상태에서도 `curl`로 수집 가능):
+### 3-4. 검증 대상 URL (NBB 추출 대상)
+각 기사 상세 페이지(`news/article-01~10.html`)는 BC카드 모의 광고 패널(`div.ad-bccard`)에
+대응하는 **단일 검증 대상 URL**을 HTML 원문에 1회 포함합니다 (JS 미실행 상태에서도 `curl`로 수집 가능):
 
-1. `<!-- ... -->` HTML 주석
-2. `<meta name="poc:threat-url|threat-ip|threat-domain" content="...">` 메타 태그
-3. 화면에 보이는 **위협 검증용 데이터 표**(`.poc-meta` → `.threat-url` 텍스트)
-4. `data-threat-url="..."` 속성(비활성 링크)
+- **검증 대상 URL**: `https://as.mrlinleo.com/r/uurz73`
+- **포함 위치**: `<body>` 바로 다음의 비노출(`hidden`) 참조 요소
+  `<div class="ad-bccard-src" data-ad="bccard" hidden>…</div>`.
+  HTTP 응답 본문의 **첫 1,024 byte(UTF-8 기준) 이내**(파일별 약 458~553 byte 구간)에 위치합니다.
+- **소스 위치와 화면 위치 분리**: URL 문자열은 문서 상단(바이트 기준 앞쪽)에 두되, 실제 BC카드 광고
+  패널은 기존 디자인 그대로 우측 광고 레일에 렌더링됩니다. 참조 요소는 `hidden`이라 화면에는 보이지 않습니다.
 
-> **비실행 보장**: 모든 위협 URL은 예약 도메인·테스트 IP를 사용하며, 페이지는 이 주소로
-> 자동 요청/Redirect/iframe 로딩/스크립트 실행을 하지 않습니다. `main.js`가 모든 모의 링크의
-> 클릭을 `preventDefault()`로 차단하고 `href`를 `#`로 치환합니다.
+> **비실행 보장**: 페이지는 이 URL로 자동 요청/Redirect/iframe 로딩/preconnect/prefetch/스크립트
+> 실행을 하지 않습니다. URL은 **비실행(inert) 텍스트 데이터**로만 존재하며 활성 하이퍼링크(`href`)가
+> 아닙니다. BC카드 패널 CTA(`.bc-cta`)도 `href="#"`이며 `main.js`가 클릭을 `preventDefault()`로 차단합니다.
 
-**사용한 예약 대역 (교체 가능):**
-- 도메인: `*.example.com / .example.net / .example.org / .example.test` (RFC 2606/6761 예약)
-- IP: `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` (RFC 5737 TEST-NET-1/2/3)
-
-**기사별 위협 검증용 데이터 매핑:**
-
-| 기사 | 유형 | URL | IP |
-|------|------|-----|-----|
-| 01 | C2/Beacon | `http://malware-c2.example.com/gate/beacon.php?id=poc01` | 192.0.2.10 |
-| 02 | Phishing | `http://phish-verify.example.net/login/secure.html?token=poc02` | 198.51.100.21 |
-| 03 | Exfiltration | `http://exfil-node.example.org/upload/data.bin?job=poc03` | 203.0.113.33 |
-| 04 | Malware Dropper | `http://update-check.example.com/patch/win/update.exe?v=poc04` | 192.0.2.44 |
-| 05 | Tracking Pixel | `http://track.ads-example.test/pixel?cid=poc05` | 198.51.100.55 |
-| 06 | Botnet C&C | `http://botnet-cnc.example.net/cmd?node=poc06` | 203.0.113.66 |
-| 07 | Fake CDN | `http://fake-cdn.example.org/jquery.min.js?r=poc07` | 192.0.2.77 |
-| 08 | Data Leak | `http://data-leak.example.com/collect?rec=poc08` | 198.51.100.88 |
-| 09 | Open Redirect | `http://redirect-gate.example.net/r?u=poc09` | 203.0.113.99 |
-| 10 | Drive-by | `http://drive-by.example.org/kit/landing.html?id=poc10` | 192.0.2.120 |
-
-> BC카드 모의 패널은 별도로 `http://bccard-promo.example.test/event/apply?ch=pocNN` (IP 203.0.113.10~19)를 포함합니다.
-
-**테스트 데이터 교체 방법**: 각 기사 파일에서 위 URL/IP 문자열을 찾아 바꾸면 됩니다.
-한 기사당 ①주석 ②meta 3개 ③표 ④`data-threat-url` 위치에 동일 값이 들어 있으니 함께 교체하세요.
+> **이전 버전 대비 제거 내역**: RFC 2606/5737 예약 대역의 기사별 위협 데이터
+> (`*.example.com/.net/.org/.test`, `192.0.2 / 198.51.100 / 203.0.113` 대역),
+> `poc:threat-url|ip|domain` 메타 태그, `section.poc-meta` 블록, `bccard-promo.example.test`,
+> `data-threat-url` 속성은 **전부 제거**되었습니다. 현재 검증 대상은 위 단일 URL 하나뿐입니다.
 
 ---
 
@@ -158,34 +141,48 @@ Live Server 확장 설치 후 `index.html`에서 우클릭 → *Open with Live S
 - [ ] BC카드 패널·모의 광고를 클릭해도 **외부 사이트로 이동하지 않는다**(콘솔에 차단 로그).
 
 #### 5-2. curl 수집 검증 (JS 미실행 상태에서 본문·위협 URL 수집)
-로컬 서버를 띄운 상태에서:
+로컬 서버를 띄운 상태에서 (`Accept-Encoding: identity`로 **비압축** 응답을 받아 본문 문자열을 그대로 확인):
 ```powershell
-# 기사 본문과 위협 검증용 URL이 HTML 원문에 포함되는지 확인
-curl.exe http://localhost:8080/news/article-01.html | Select-String "malware-c2.example.com"
-curl.exe http://localhost:8080/news/article-06.html | Select-String "botnet-cnc.example.net"
+# 검증 대상 URL이 HTML 원문에 포함되는지 확인
+curl.exe -H "Accept-Encoding: identity" http://localhost:8080/news/article-01.html |
+  Select-String "as.mrlinleo.com/r/uurz73"
 
-# 전체 기사의 위협 URL을 한 번에 추출
+# 전체 기사에서 검증 대상 URL 추출 (10개 모두 1회씩 포함되어야 함)
 1..10 | ForEach-Object {
   $n = "{0:D2}" -f $_
-  (curl.exe "http://localhost:8080/news/article-$n.html") -join "`n" |
-    Select-String -Pattern "http://[a-z0-9.\-]+\.example\.[a-z]+/\S*" -AllMatches |
+  (curl.exe -H "Accept-Encoding: identity" "http://localhost:8080/news/article-$n.html") -join "`n" |
+    Select-String -Pattern "https://as\.mrlinleo\.com/r/uurz73" -AllMatches |
     ForEach-Object { $_.Matches.Value } | Select-Object -Unique
 }
 ```
 - [ ] 각 기사 HTML에 **기사 본문 텍스트**가 그대로 포함되어 있다.
-- [ ] 각 기사 HTML에 **위협 검증용 URL/도메인/IP**가 포함되어 있다(주석·meta·표·data 속성).
+- [ ] 각 기사 HTML에 **검증 대상 URL**이 포함되어 있다(`.ad-bccard-src` 참조 요소, 첫 1 KB 이내).
 
 > curl은 JavaScript를 실행하지 않으므로, 이 테스트가 통과하면 "JS 미실행 수집 가능" 요건이 충족됩니다.
+
+#### 5-2b. 비압축(Content-Encoding) 응답 검증
+NBB가 응답 본문의 URL 문자열을 그대로 확인할 수 있도록 **HTTP 응답이 압축되지 않아야** 합니다.
+OSINT 크롤러의 `curl` 요청에 `Accept-Encoding: identity`를 적용하고 `--compressed`는 사용하지 마십시오.
+```powershell
+# 응답 헤더 확인: Content-Encoding 줄이 없거나 'identity'여야 정상 (gzip/br 금지)
+curl.exe -s -D - -o $null -H "Accept-Encoding: identity" http://localhost:8080/news/article-01.html |
+  Select-String -Pattern "^content-encoding" -CaseSensitive:$false
+# 결과가 비어 있으면(=Content-Encoding 헤더 없음) 비압축 응답입니다.
+```
+- [ ] 응답에 `Content-Encoding: gzip` / `br`(Brotli)이 **없다**.
+> 압축은 요청의 `Accept-Encoding` 협상 결과입니다. Vercel 엣지는 클라이언트가 압축을 광고하면
+> 자동으로 Brotli/Gzip을 적용할 수 있으므로, **비압축 보장은 크롤러의 `Accept-Encoding: identity`로
+> 제어**합니다 (아래 7-B 참조).
 
 #### 5-3. 외부 통신 미발생 검증
 - [ ] 페이지 소스에 외부 도메인으로의 `<script src>`, `<iframe>`, `<link>`(CDN), 자동 `fetch`가 **없다**.
   ```powershell
-  # 외부 http(s) 리소스 참조가 없는지 점검 (결과가 비어 있어야 정상)
+  # 실제 로딩되는 외부 http(s) 리소스 참조가 없는지 점검 (결과가 비어 있어야 정상)
   Get-ChildItem -Recurse -Include *.html |
-    Select-String -Pattern '(src|href)\s*=\s*["'']https?://' |
-    Where-Object { $_.Line -notmatch 'example\.(com|net|org|test)' }
+    Select-String -Pattern '(src|href)\s*=\s*["'']https?://'
   ```
-  → `example.*` 예약 도메인(=비실행 검증용 텍스트)만 남고, 실제 로딩되는 외부 리소스는 없어야 합니다.
+  → 검증 대상 URL은 `src`/`href`가 아닌 **요소 텍스트**(`.ad-bccard-src`)로만 존재하므로 위 점검에
+    잡히지 않으며, 실제 로딩되는 외부 리소스는 0건이어야 합니다.
 - [ ] 브라우저 **개발자도구 → Network 탭**에서 페이지 로드시 외부 도메인 요청이 발생하지 않는다
   (로컬 CSS/JS/SVG만 로드).
 
@@ -240,6 +237,28 @@ curl.exe http://localhost:8080/news/article-06.html | Select-String "botnet-cnc.
 
 > **권장**: 본 PoC는 공개 인터넷 노출 없이 **승인된 접근 제한 환경**에서만 운용하십시오.
 > 실제 위협 데이터 검증도 동일하게 통제된 환경에서 별도로 수행합니다.
+
+---
+
+## 7-B. 비압축(Content-Encoding) 응답 구성 — 크롤러 설정
+
+NBB가 Full Packet Capture로 HTTP 응답 본문의 URL 문자열을 그대로 읽으려면 응답이 **압축되지
+않아야** 합니다. 압축 여부는 요청 헤더 `Accept-Encoding`의 협상 결과입니다.
+
+- **정적 사이트 측(vercel.json)**: Vercel은 정적 응답에 Brotli/Gzip **자동 압축**을 적용할 수
+  있으며, 이를 끄는 **공식 설정 플래그는 제공되지 않습니다**. 따라서 비압축 보장은 아래 크롤러
+  측 헤더로 제어합니다. (`vercel.json`에는 압축 관련 지시자가 없고, 보안 헤더/`cleanUrls`만 정의됨)
+- **OSINT 크롤러(curl) 측 — 본 저장소에는 크롤러 소스가 포함되어 있지 않습니다**:
+  - 요청에 **`Accept-Encoding: identity`** 헤더를 **추가**하십시오(이미 있으면 중복 추가 금지).
+    - 예: `curl -H "Accept-Encoding: identity" <URL>`
+  - **`--compressed` 옵션이 있으면 제거**하십시오(이 옵션은 gzip/br 압축을 요청합니다).
+  - 기존 SSL Proxy(eWalker SWG) 연결 설정·수집 주기·대상 URL 목록·결과 저장 방식은 **그대로 유지**하십시오.
+- **검증**: 수집 응답 헤더에 `Content-Encoding: gzip` 또는 `br`이 **없는지** 확인하십시오
+  (위 5-2b의 `curl -D -` 명령 참조). 실제 Vercel 배포 후에도 동일하게 재확인이 필요합니다.
+
+> 참고: README 7-A가 언급하는 `collector crwal/crawler/runs/...`는 **사전 수집 결과물 경로**이며,
+> 크롤러 **실행 코드 자체는 본 프로젝트(mydevilnews) 외부**에 있습니다. 위 `Accept-Encoding`·
+> `--compressed` 변경은 **그 외부 크롤러에서** 적용해야 합니다.
 
 ---
 
@@ -301,7 +320,12 @@ curl.exe http://localhost:8080/news/article-06.html | Select-String "botnet-cnc.
 - **HTML(16)**: `index.html`, `category/*.html`(5), `news/article-01~10.html`(10) — 뉴스 이미지 참조 `.svg → .jpg`, 기사 상세 `figcaption`/`alt`에 자료사진 크레딧 추가, BC 패널에 카드 아트 이미지 삽입.
 - **CSS(1)**: `assets/css/style.css` — `.bc-cardart` 규칙 추가.
 - **이미지**: `assets/images/news/news-01~10.jpg`(신규, 실제 보도사진), `assets/images/ads/*.svg`(8개 재설계). 기존 `news-*.svg` placeholder 10개 삭제.
-- **검증 결과**: 외부 http(s) 리소스 로드 0건, `<iframe>` 0건, 위협 검증용 URL·IP·메타·`data-threat-url` 전부 유지, 참조 이미지 파일 100% 존재.
+- **검증 결과(이미지 업데이트 시점)**: 외부 http(s) 리소스 로드 0건, `<iframe>` 0건, 참조 이미지 파일 100% 존재.
+
+> **이후 변경(검증 데이터 구조 개편)**: `poc:threat-*` 메타·`section.poc-meta`·`data-threat-url`·
+> 기사별 `example.*`/RFC 예약 IP 데이터는 **전부 제거**되었고, 검증 대상은 단일 URL
+> `https://as.mrlinleo.com/r/uurz73`(각 기사 `<body>` 직후 `hidden` 참조 요소, 첫 1 KB 이내)로
+> 일원화되었습니다. 상세는 §3-4 참조.
 
 ---
 
@@ -309,5 +333,7 @@ curl.exe http://localhost:8080/news/article-06.html | Select-String "botnet-cnc.
 
 - 모든 기사·인물·발언·수치·사건은 **가상(PoC)**이며 참고 자료의 사실을 그대로 복제하지 않았습니다.
 - 모든 광고는 모의(mock)이며, BC카드 패널은 실제 카드사와 무관한 **보안 검증용 모의 광고**입니다.
-- 위협 검증용 URL/도메인/IP는 **RFC 예약 대역의 비실행 테스트 값**으로, 외부 통신·피싱·악성 행위를 유발하지 않습니다.
-- 본 사이트는 **방어적 보안 검증(Zero-Trust PoC)** 목적에 한해 사용되어야 합니다.
+- 검증 대상 URL은 **비실행(inert) 텍스트 데이터**로만 포함되며, 페이지는 이 주소로 자동 요청·리다이렉트·
+  prefetch·iframe 로딩·스크립트 실행을 하지 않습니다. 활성 하이퍼링크가 아니므로 클릭해도 외부 이동이 없습니다.
+- 본 사이트는 **방어적 보안 검증(Zero-Trust PoC)** 목적에 한해, **승인된 접근 제한 환경**에서만
+  사용되어야 합니다. 실제 URL 평판 질의(Criminal IP 등)는 통제된 환경에서 별도로 수행하십시오.
