@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(\\(Get-Item -LiteralPath \"C:\\\\Users\\\\summe\\\\OneDrive - Quad Miners\\\\바탕 화면\\\\네이버 클라우드 PoC\\\\mydevilnews\\\\news\\\\article-03.html\"\\).Length)"
+    ]
+  }
+}
